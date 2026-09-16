@@ -68,9 +68,9 @@ export async function getListeningHistory({
       .populate({
         path: "songId",
         populate: [
-          { path: "artistIds", select: "name avatar" },
-          { path: "albumId", select: "title coverImage" },
-          { path: "topicIds", select: "name slug coverImage type color" },
+          { path: "artistIds" },
+          { path: "albumId" },
+          { path: "topicIds" },
         ],
       })
       .sort({ playedAt: -1, createdAt: -1 })
