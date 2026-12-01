@@ -1,5 +1,6 @@
 import {
   createArtist,
+  deleteArtist,
   getArtistById,
   getArtists,
 } from "../services/artist.service.js";
@@ -46,6 +47,26 @@ export async function getArtistsController(req, res, next) {
       success: true,
       data: result.artists,
       pagination: result.pagination,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteArtistController(req, res, next) {
+  try {
+    const artist = await deleteArtist(req.params.id);
+
+    if (!artist) {
+      return res.status(404).json({
+        success: false,
+        message: "Artist not found",
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Artist deleted successfully",
     });
   } catch (error) {
     next(error);

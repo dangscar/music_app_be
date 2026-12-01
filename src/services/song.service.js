@@ -1,5 +1,7 @@
 import Song from "../models/song.model.js";
 import Favorite from "../models/favorite.model.js";
+import PlaylistSong from "../models/playlistSong.model.js";
+import ListeningHistory from "../models/listeningHistory.model.js";
 import {
   attachIsFavoriteToSongs,
   attachIsFavoriteToSong,
@@ -114,5 +116,16 @@ export async function getRandomSongs(limit = 3, userId = null) {
 }
 
 export async function deleteSong(id) {
-  return Song.findByIdAndDelete(id);
+  const song = await Song.findByIdAndDelete(id);
+  if (!song) {
+    return null;
+  }
+
+  await Promise.all([
+    Favorite.deleteMany({ songId: song._id }),
+    PlaylistSong.deleteMany({ songId: song._id }),
+    ListeningHistory.deleteMany({ songId: song._id }),
+  ]);
+
+  return song;
 }

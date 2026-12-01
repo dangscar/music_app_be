@@ -70,5 +70,15 @@ export async function updateAlbum(id, data) {
 }
 
 export async function deleteAlbum(id) {
-  return Album.findByIdAndDelete(id);
+  const album = await Album.findByIdAndDelete(id);
+  if (!album) {
+    return null;
+  }
+
+  await Song.updateMany(
+    { albumId: album._id },
+    { $set: { albumId: null } }
+  );
+
+  return album;
 }

@@ -1,4 +1,5 @@
 import { Artist } from "../models/artist.model.js";
+import Album from "../models/album.model.js";
 import Song from "../models/song.model.js";
 import Favorite from "../models/favorite.model.js";
 export async function createArtist(data) {
@@ -77,4 +78,30 @@ export async function getArtists({ page = 1, limit = 10 }) {
       hasPrevPage: page > 1,
     },
   };
+}
+
+export async function deleteArtist(id) {
+  const artist = await Artist.findByIdAndDelete(id);
+  if (!artist) {
+    return null;
+  }
+
+  const albums = await Album.find({ artistId: artist._id }).select("_id").lean();
+  const albumIds = albums.map((a) => a._id);
+
+  await Promise.all([
+    Song.updateMany(
+      { artistIds: artist._id },
+      { $pull: { artistIds: artist._id } }
+    ),
+    albumIds.length > 0
+      ? Song.updateMany(
+          { albumId: { $in: albumIds } },
+          { $set: { albumId: null } }
+        )
+      : Promise.resolve(),
+    Album.deleteMany({ artistId: artist._id }),
+  ]);
+
+  return artist;
 }

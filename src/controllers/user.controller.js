@@ -1,4 +1,46 @@
-import { createUser, getUserById, getUsers, loginUser, updateUserById } from "../services/user.service.js";
+import {
+    createUser,
+    getUserById,
+    getUsers,
+    loginUser,
+    sendRegistrationOtp,
+    updateUserById,
+    verifyRegistrationOtp,
+} from "../services/user.service.js";
+
+export async function sendOtp(req, res, next) {
+    try {
+        const result = await sendRegistrationOtp(req.body.email);
+
+        res.status(200).json({
+            success: true,
+            message: "OTP sent to email successfully",
+            data: result,
+        });
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+        });
+    }
+}
+
+export async function verifyOtp(req, res, next) {
+    try {
+        const result = await verifyRegistrationOtp(req.body.email, req.body.otp);
+
+        res.status(200).json({
+            success: true,
+            message: "OTP is valid",
+            data: result,
+        });
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+        });
+    }
+}
 
 export async function register(req, res, next) {
     try {
@@ -10,7 +52,7 @@ export async function register(req, res, next) {
             user
         })
     } catch (error) {
-        res.status(401).json({
+        res.status(400).json({
             success: false,
             message: error.message,
         }); 
