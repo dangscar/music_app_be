@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 import User from "../models/user.model.js";
 import Otp from "../models/otp.model.js";
+import BlacklistedToken from "../models/blacklistedToken.model.js";
 import jwt from "jsonwebtoken";
 import { sendOtpEmail } from "./email.service.js";
 
@@ -34,13 +35,13 @@ function generateToken(user) {
   );
 }
 
-async function verifyOtpRecord(email, otp, { consume = false } = {}) {
+async function verifyOtpRecord(email, otp, { purpose = "register", consume = false } = {}) {
   const normalizedEmail = normalizeEmail(email);
-  if (!otp || typeof otp !== "string" && typeof otp !== "number") {
+  if (!otp || (typeof otp !== "string" && typeof otp !== "number")) {
     throw new Error("OTP is required");
   }
 
-  const record = await Otp.findOne({ email: normalizedEmail });
+  const record = await Otp.findOne({ email: normalizedEmail, purpose });
   if (!record || record.expiresAt < new Date()) {
     throw new Error("OTP is invalid or has expired. Please request a new OTP");
   }
@@ -64,14 +65,7 @@ async function verifyOtpRecord(email, otp, { consume = false } = {}) {
   return normalizedEmail;
 }
 
-export async function sendRegistrationOtp(email) {
-  const normalizedEmail = normalizeEmail(email);
-
-  const existingUser = await User.exists({ email: normalizedEmail });
-  if (existingUser) {
-    throw new Error("Email is already registered");
-  }
-
+async function issueOtp(normalizedEmail, purpose) {
   const existingOtp = await Otp.findOne({ email: normalizedEmail });
   if (existingOtp) {
     const elapsedMs = Date.now() - existingOtp.lastSentAt.getTime();
@@ -90,6 +84,7 @@ export async function sendRegistrationOtp(email) {
   await Otp.findOneAndUpdate(
     { email: normalizedEmail },
     {
+      purpose,
       otpHash,
       attempts: 0,
       lastSentAt: now,
@@ -98,7 +93,7 @@ export async function sendRegistrationOtp(email) {
     { upsert: true, new: true }
   );
 
-  await sendOtpEmail(normalizedEmail, otpCode, OTP_EXPIRES_MINUTES);
+  await sendOtpEmail(normalizedEmail, otpCode, OTP_EXPIRES_MINUTES, purpose);
 
   return {
     email: normalizedEmail,
@@ -106,12 +101,91 @@ export async function sendRegistrationOtp(email) {
   };
 }
 
+export async function sendRegistrationOtp(email) {
+  const normalizedEmail = normalizeEmail(email);
+
+  const existingUser = await User.exists({ email: normalizedEmail });
+  if (existingUser) {
+    throw new Error("Email is already registered");
+  }
+
+  return issueOtp(normalizedEmail, "register");
+}
+
 export async function verifyRegistrationOtp(email, otp) {
-  const normalizedEmail = await verifyOtpRecord(email, otp, { consume: false });
+  const normalizedEmail = await verifyOtpRecord(email, otp, {
+    purpose: "register",
+    consume: false,
+  });
   return {
     email: normalizedEmail,
     verified: true,
   };
+}
+
+export async function sendForgotPasswordOtp(email) {
+  const normalizedEmail = normalizeEmail(email);
+
+  const existingUser = await User.exists({ email: normalizedEmail });
+  if (!existingUser) {
+    throw new Error("Email is not registered");
+  }
+
+  return issueOtp(normalizedEmail, "reset_password");
+}
+
+export async function verifyForgotPasswordOtp(email, otp) {
+  const normalizedEmail = await verifyOtpRecord(email, otp, {
+    purpose: "reset_password",
+    consume: false,
+  });
+  return {
+    email: normalizedEmail,
+    verified: true,
+  };
+}
+
+export async function resetPasswordWithOtp(email, otp, newPassword) {
+  if (!newPassword || typeof newPassword !== "string") {
+    throw new Error("New password is required");
+  }
+
+  const normalizedEmail = normalizeEmail(email);
+  const user = await User.findOne({ email: normalizedEmail });
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  await verifyOtpRecord(normalizedEmail, otp, {
+    purpose: "reset_password",
+    consume: true,
+  });
+
+  user.password = await bcrypt.hash(newPassword, 10);
+  await user.save();
+
+  return {
+    email: normalizedEmail,
+  };
+}
+
+export async function logoutUser(token) {
+  if (!token) {
+    throw new Error("Token is required");
+  }
+
+  const decoded = jwt.decode(token);
+  const expiresAt = decoded?.exp
+    ? new Date(decoded.exp * 1000)
+    : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+  await BlacklistedToken.findOneAndUpdate(
+    { token },
+    { token, expiresAt },
+    { upsert: true, new: true }
+  );
+
+  return true;
 }
 
 export async function createUser(data) {

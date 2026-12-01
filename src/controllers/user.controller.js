@@ -3,8 +3,12 @@ import {
     getUserById,
     getUsers,
     loginUser,
+    logoutUser,
+    resetPasswordWithOtp,
+    sendForgotPasswordOtp,
     sendRegistrationOtp,
     updateUserById,
+    verifyForgotPasswordOtp,
     verifyRegistrationOtp,
 } from "../services/user.service.js";
 
@@ -42,6 +46,74 @@ export async function verifyOtp(req, res, next) {
     }
 }
 
+export async function forgotPasswordSendOtp(req, res, next) {
+    try {
+        const result = await sendForgotPasswordOtp(req.body.email);
+
+        res.status(200).json({
+            success: true,
+            message: "Password reset OTP sent to email successfully",
+            data: result,
+        });
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+        });
+    }
+}
+
+export async function forgotPasswordVerifyOtp(req, res, next) {
+    try {
+        const result = await verifyForgotPasswordOtp(req.body.email, req.body.otp);
+
+        res.status(200).json({
+            success: true,
+            message: "OTP is valid",
+            data: result,
+        });
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+        });
+    }
+}
+
+export async function resetPassword(req, res, next) {
+    try {
+        const { email, otp, newPassword } = req.body;
+        const result = await resetPasswordWithOtp(email, otp, newPassword);
+
+        res.status(200).json({
+            success: true,
+            message: "Password reset successfully",
+            data: result,
+        });
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+        });
+    }
+}
+
+export async function logout(req, res, next) {
+    try {
+        await logoutUser(req.token);
+
+        res.status(200).json({
+            success: true,
+            message: "Logged out successfully",
+        });
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message,
+        });
+    }
+}
+
 export async function register(req, res, next) {
     try {
         const user = await createUser(req.body);
@@ -55,7 +127,7 @@ export async function register(req, res, next) {
         res.status(400).json({
             success: false,
             message: error.message,
-        }); 
+        });
     }
 
 }
@@ -78,7 +150,7 @@ export async function getUser(req, res, next) {
     } catch (error) {
         res.json({
             success: false,
-            message: error.message  
+            message: error.message
         })
     }
 }
@@ -107,39 +179,39 @@ export async function getMe(req, res, next) {
 }
 
 export async function getAllUsers(req, res, next) {
-  try {
-    const { page, limit } = req.query;
+    try {
+        const { page, limit } = req.query;
 
-    const result = await getUsers({ page, limit });
+        const result = await getUsers({ page, limit });
 
-    res.json({
-      success: true,
-      data: result.users,
-      pagination: result.pagination,
-    });
-  } catch (error) {
-    next(error);
-  }
+        res.json({
+            success: true,
+            data: result.users,
+            pagination: result.pagination,
+        });
+    } catch (error) {
+        next(error);
+    }
 }
 
 export async function login(req, res, next) {
-  try {
-    const { email, password } = req.body;
+    try {
+        const { email, password } = req.body;
 
-    const result = await loginUser(email, password);
+        const result = await loginUser(email, password);
 
-    res.json({
-      success: true,
-      message: "Login successful",
-      data: result.user,
-      token: result.token,
-    });
-  } catch (error) {
-    res.status(401).json({
-      success: false,
-      message: error.message,
-    });
-  }
+        res.json({
+            success: true,
+            message: "Login successful",
+            data: result.user,
+            token: result.token,
+        });
+    } catch (error) {
+        res.status(401).json({
+            success: false,
+            message: error.message,
+        });
+    }
 }
 
 export async function updateMe(req, res, next) {
@@ -158,4 +230,4 @@ export async function updateMe(req, res, next) {
         });
     }
 }
-
+

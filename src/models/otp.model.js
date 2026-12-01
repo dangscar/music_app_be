@@ -9,6 +9,11 @@ const otpSchema = new mongoose.Schema(
       trim: true,
       unique: true,
     },
+    purpose: {
+      type: String,
+      enum: ["register", "reset_password"],
+      default: "register",
+    },
     otpHash: {
       type: String,
       required: true,
