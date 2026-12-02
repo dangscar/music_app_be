@@ -35,3 +35,38 @@ export async function getHomeRecommendationsController(req, res) {
     });
   }
 }
+
+/**
+ * Controller lấy dữ liệu đề xuất ngẫu nhiên có phân trang (bài hát, nghệ sĩ, album)
+ */
+export async function getRandomPaginatedHomeController(req, res) {
+  try {
+    const {
+      page = 1,
+      limit = 5,
+      itemsPerSection,
+      seed,
+    } = req.query;
+    const userId = req.user?.id || req.query.userId;
+
+    const data = await homeService.getRandomPaginatedHome({
+      page,
+      limit,
+      itemsPerSection,
+      seed,
+      userId,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Get random home recommendations successfully",
+      data,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+}
