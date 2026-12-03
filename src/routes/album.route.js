@@ -8,6 +8,7 @@ router.post("/", albumController.createAlbum);
 router.get("/", albumController.getAllAlbums);
 router.get("/:id", verifyToken, albumController.getAlbumById);
 router.put("/:id", albumController.updateAlbum);
+router.patch("/:id", albumController.updateAlbum);
 router.delete("/:id", albumController.deleteAlbum);
 
 export default router;

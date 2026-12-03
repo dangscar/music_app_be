@@ -8,7 +8,12 @@ import {
 } from "./favorite.service.js";
 
 export async function createSong(data) {
-  const song = await Song.create(data);
+  const payload = {
+    ...data,
+    subtitleUrl: data.subtitleUrl ?? null,
+    backgroundColor: data.backgroundColor || "#121212",
+  };
+  const song = await Song.create(payload);
   return attachIsFavoriteToSong(song, null);
 }
 

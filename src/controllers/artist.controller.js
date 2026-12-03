@@ -3,6 +3,7 @@ import {
   deleteArtist,
   getArtistById,
   getArtists,
+  updateArtist,
 } from "../services/artist.service.js";
 
 export async function createArtistController(req, res, next) {
@@ -50,6 +51,29 @@ export async function getArtistsController(req, res, next) {
     });
   } catch (error) {
     next(error);
+  }
+}
+
+export async function updateArtistController(req, res, next) {
+  try {
+    const artist = await updateArtist(req.params.id, req.body);
+
+    if (!artist) {
+      return res.status(404).json({
+        success: false,
+        message: "Artist not found",
+      });
+    }
+
+    res.json({
+      success: true,
+      data: artist,
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
   }
 }
 

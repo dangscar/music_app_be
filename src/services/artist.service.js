@@ -6,6 +6,27 @@ export async function createArtist(data) {
   return Artist.create(data);
 }
 
+export async function updateArtist(id, data) {
+  const allowedFields = ["name", "avatar", "bio"];
+  const updateData = {};
+
+  for (const field of allowedFields) {
+    if (data[field] !== undefined) {
+      updateData[field] = data[field];
+    }
+  }
+
+  if (Object.keys(updateData).length === 0) {
+    throw new Error("No valid fields to update");
+  }
+
+  return Artist.findByIdAndUpdate(
+    id,
+    { $set: updateData },
+    { new: true, runValidators: true }
+  );
+}
+
 export async function getArtistById(id, userId) {
   const artist = await Artist.findById(id).lean();
   if (!artist) {

@@ -10,7 +10,8 @@
     "dev": "nodemon src/server.js",
     "migrate:video-url": "node src/scripts/migrate-video-url.js",
     "migrate:topic-ids": "node src/scripts/migrate-topic-ids.js",
-    "migrate:topic-color": "node src/scripts/migrate-topic-color.js"
+    "migrate:topic-color": "node src/scripts/migrate-topic-color.js",
+    "migrate:song-subtitle-bg": "node src/scripts/migrate-song-subtitle-bg.js"
   },
   "keywords": [],
   "author": "",

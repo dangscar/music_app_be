@@ -41,6 +41,16 @@ const songSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    subtitleUrl: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    backgroundColor: {
+      type: String,
+      default: "#121212",
+      trim: true,
+    },
     coverImage: {
       type: String,
       default: "",
